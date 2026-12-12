@@ -88,9 +88,18 @@ public final class LlmLongQueryCondenser implements LongQueryCondenser {
         if (query.length() <= DEFAULT_MAX_INPUT_CHARS) {
             return query;
         }
-        return query.substring(0, HALF_WINDOW)
+        // Move cuts inward so neither window retains half of a supplementary character.
+        int headEnd = HALF_WINDOW;
+        int tailStart = query.length() - HALF_WINDOW;
+        if (Character.isSurrogatePair(query.charAt(headEnd - 1), query.charAt(headEnd))) {
+            headEnd--;
+        }
+        if (Character.isSurrogatePair(query.charAt(tailStart - 1), query.charAt(tailStart))) {
+            tailStart++;
+        }
+        return query.substring(0, headEnd)
                 + "\n\n...[middle omitted for long-query condensation]...\n\n"
-                + query.substring(query.length() - HALF_WINDOW);
+                + query.substring(tailStart);
     }
 
     private record CondenseResponse(String condensedQuery) {}
