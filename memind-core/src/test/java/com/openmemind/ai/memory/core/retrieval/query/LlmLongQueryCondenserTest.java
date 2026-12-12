@@ -19,6 +19,7 @@ import com.openmemind.ai.memory.core.data.DefaultMemoryId;
 import com.openmemind.ai.memory.core.llm.ChatMessage;
 import com.openmemind.ai.memory.core.llm.StructuredChatClient;
 import java.lang.reflect.Constructor;
+import java.nio.charset.StandardCharsets;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import reactor.core.publisher.Mono;
@@ -43,6 +44,24 @@ class LlmLongQueryCondenserTest {
         assertThat(client.lastMessages().getFirst().content()).contains("retrieval-focused");
         assertThat(client.lastMessages().getLast().content())
                 .contains("long query about Alice and Q2 budget");
+    }
+
+    @Test
+    void shouldKeepBothQueryWindowsValidWhenTheyCutThroughSurrogatePairs() {
+        var client = new CapturingStructuredChatClient("summary", null);
+        var condenser = new LlmLongQueryCondenser(client);
+        String prefix = "a".repeat(5999);
+        String suffix = "b".repeat(5999);
+        String query = prefix + "🌐omitted text🌐" + suffix;
+
+        StepVerifier.create(
+                        condenser.condense(DefaultMemoryId.of("u1", null), query, List.of(), 64))
+                .expectNext("summary")
+                .verifyComplete();
+
+        String prompt = client.lastMessages().getLast().content();
+        assertThat(StandardCharsets.UTF_8.newEncoder().canEncode(prompt)).isTrue();
+        assertThat(prompt).contains(prefix, suffix).doesNotContain("omitted text");
     }
 
     @Test
