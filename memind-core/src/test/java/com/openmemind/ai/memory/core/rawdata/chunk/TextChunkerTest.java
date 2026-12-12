@@ -29,6 +29,21 @@ class TextChunkerTest {
 
     private final TextChunker chunker = new TextChunker();
 
+    @Test
+    @DisplayName("Paragraph boundaries should work with LF, CRLF and CR line endings")
+    void shouldSplitParagraphsAcrossLineEndings() {
+        var config = new TextChunkingConfig(10, TextChunkingConfig.ChunkBoundary.PARAGRAPH);
+
+        for (String newline : List.of("\n", "\r\n", "\r")) {
+            String first = "one" + newline + "two";
+            String text = first + newline.repeat(3) + "three";
+
+            assertThat(chunker.chunk(text, config))
+                    .extracting(Segment::content)
+                    .containsExactly(first, "three");
+        }
+    }
+
     @Nested
     @DisplayName("Chunk by Line")
     class ChunkByLineTests {
