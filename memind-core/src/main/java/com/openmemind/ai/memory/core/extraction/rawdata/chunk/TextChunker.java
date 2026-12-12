@@ -91,7 +91,7 @@ public class TextChunker {
     }
 
     private List<Segment> chunkByParagraph(String text, int chunkSize) {
-        String[] paragraphs = text.split("\n\n+");
+        String[] paragraphs = text.split("(?>\\r\\n|[\\r\\n]){2,}");
         List<Segment> segments = new ArrayList<>();
         StringBuilder buffer = new StringBuilder();
         int startIndex = 0;
