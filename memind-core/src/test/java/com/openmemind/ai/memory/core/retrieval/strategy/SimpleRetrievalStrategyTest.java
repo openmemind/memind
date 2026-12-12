@@ -46,6 +46,7 @@ import com.openmemind.ai.memory.core.store.rawdata.RawDataOperations;
 import com.openmemind.ai.memory.core.support.TestMemoryIds;
 import com.openmemind.ai.memory.core.textsearch.MemoryTextSearch;
 import com.openmemind.ai.memory.core.textsearch.TextSearchResult;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
@@ -413,11 +414,13 @@ class SimpleRetrievalStrategyTest {
                                     List.of(
                                             new TextSearchResult("101", "older", 9.0d),
                                             new TextSearchResult("102", "newer", 8.5d))));
+            // Keep the newer item above the recency floor regardless of the test date.
+            Instant now = Instant.now();
             when(itemOperations.getItemsByIds(any(), any()))
                     .thenReturn(
                             List.of(
-                                    item("101", Instant.parse("2024-01-01T00:00:00Z")),
-                                    item("102", Instant.parse("2026-04-16T00:00:00Z"))));
+                                    item("101", now.minus(Duration.ofDays(365))),
+                                    item("102", now)));
             when(graphAssistant.assist(any(), any(), any(), any()))
                     .thenAnswer(
                             invocation -> {
